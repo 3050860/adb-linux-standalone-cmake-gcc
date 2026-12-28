@@ -1511,6 +1511,17 @@ bool register_socket_transport(unique_fd s, std::string serial, int port, int lo
 }
 
 #if ADB_HOST
+TransportId online_transport_id(const char* serial) {
+    std::lock_guard<std::recursive_mutex> lock(transport_lock);
+    for (const auto* transport : transport_list) {
+        if (transport->serial == serial && !transport->kicked() &&
+            ConnectionStateIsOnline(transport->GetConnectionState())) {
+            return transport->id;
+        }
+    }
+    return 0;
+}
+
 atransport* find_transport(const char* serial) {
     atransport* result = nullptr;
 
