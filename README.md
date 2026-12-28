@@ -15,6 +15,14 @@ Enterprise-grade, lightweight ADB client extracted and optimized from AOSP sourc
 - Linux (Debian 12/13, Ubuntu 24.04/26.04)
 - POSIX threads / Async I/O
 
+## Debian and Ubuntu packages
+
+Version **1.1.2-1** is available for amd64. Install `libadb1` to run applications and `libadb-dev` to build against the library. Choose the directory matching your distribution.
+
+[Debian 12](packages/bookworm/) · [Debian 13](packages/trixie/) · [Ubuntu 24.04](packages/noble/) · [Ubuntu 26.04](packages/resolute/)
+
+In 1.1.2, a shell operation reports `DeviceLost` if its transport goes offline or is replaced. A command that reaches its deadline on a live transport reports `CommandTimeout`.
+
 ## 📦 Documentation
 
 Technical documentation and build instructions are available in Russian. See [README-RU.md](./README-RU.md) for details.

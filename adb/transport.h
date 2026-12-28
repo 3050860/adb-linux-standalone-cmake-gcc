@@ -456,6 +456,7 @@ void init_mdns_transport_discovery(void);
 
 #if ADB_HOST
 atransport* find_transport(const char* serial);
+TransportId online_transport_id(const char* serial);
 
 void kick_all_tcp_devices();
 #endif

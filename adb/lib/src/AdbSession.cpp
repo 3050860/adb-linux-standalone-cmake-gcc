@@ -49,8 +49,9 @@ bool AdbSession::waitFor(unsigned timeout_ms, int* exit_code) {
 }
 
 bool AdbSession::start(bool start_reader_thread) {
-    atransport* t = device_->getTransport();
-    if (!t) {
+    const std::string serial = device_->getSerial();
+    const TransportId id = online_transport_id(serial.c_str());
+    if (!id) {
         device_->notifyError("Transport lost before session start");
         return false;
     }
@@ -69,7 +70,13 @@ bool AdbSession::start(bool start_reader_thread) {
     std::promise<bool> setup_promise;
     std::future<bool> setup_future = setup_promise.get_future();
 
-    fdevent_run_on_looper([this, t, &setup_promise]() {
+    fdevent_run_on_looper([this, serial, id, &setup_promise]() {
+        // Resolve on the transport's owning thread, after earlier disconnect events.
+        if (online_transport_id(serial.c_str()) != id) {
+            setup_promise.set_value(false);
+            return;
+        }
+        atransport* t = find_transport(serial.c_str());
         bool success = false;
         
         // Мы передаем владение дескриптором в create_local_socket.

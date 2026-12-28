@@ -171,7 +171,7 @@ bool health_check_ok(Device::Impl& impl, HealthCheckMode mode) {
         case HealthCheckMode::None:
             return true;
         case HealthCheckMode::Transport:
-            return impl.device && impl.device->getTransport() != nullptr &&
+            return impl.device && online_transport_id(impl.serial.c_str()) != 0 &&
                    impl.listener->online();
         case HealthCheckMode::Shell: {
             if (!impl.device || impl.device->getTransport() == nullptr) return false;
@@ -605,7 +605,7 @@ const std::string& Device::serial() const {
 
 bool Device::is_online() const {
     if (impl_->closed.load() || !impl_->device) return false;
-    return impl_->listener->online() && impl_->device->getTransport() != nullptr;
+    return impl_->listener->online() && online_transport_id(impl_->serial.c_str()) != 0;
 }
 
 void Device::close() {
@@ -761,20 +761,24 @@ Result Device::Impl::run_shell(const std::string& command, const ShellOptions& o
     if (options.on_output) target.callback = &options.on_output;
     target.op = op;
 
+    const TransportId transport = online_transport_id(serial.c_str());
+    if (!transport) return device_lost_result(Command::Shell);
     auto session = device->createShellSession(command);
     // Приёмник — до start(): reader-поток сессии начинает отдавать вывод сразу
     if (session) listener->set_output_target(session->getId(), target);
     if (!session || !session->start()) {
         if (session) listener->clear_output_target(session->getId());
-        result.status = Status::Internal;
-        result.error = "failed to start shell session";
+        if (online_transport_id(serial.c_str()) != transport) {
+            result = device_lost_result(Command::Shell);
+        } else {
+            result.status = Status::Internal;
+            result.error = "failed to start shell session";
+        }
         result.duration = elapsed_since(started);
         return result;
     }
 
-    // Ждём порциями: waitFor() сам прерывает сессию по истечении своего
-    // таймаута (§14 п.4), а между порциями мы успеваем заметить отмену.
-    // Без нарезки cancel() для shell работал бы только после таймаута.
+    // Между ожиданиями проверяем отмену и доступность исходного транспорта.
     constexpr ms kSlice{100};
     int exit_code = 0;
     bool finished = false;
@@ -785,6 +789,7 @@ Result Device::Impl::run_shell(const std::string& command, const ShellOptions& o
             canceled = true;
             break;
         }
+        if (online_transport_id(serial.c_str()) != transport) break;
         ms slice = kSlice;
         if (timeout > ms::zero()) {
             const auto left = std::chrono::duration_cast<ms>(deadline - clock_type::now());
@@ -815,6 +820,13 @@ Result Device::Impl::run_shell(const std::string& command, const ShellOptions& o
         result.error = result.status == Status::ConnectionClosed
                                ? "command aborted: connections were closed"
                                : "command canceled";
+        result.duration = elapsed_since(started);
+        return result;
+    }
+
+    if (online_transport_id(serial.c_str()) != transport) {
+        result = device_lost_result(Command::Shell);
+        result.phase = Phase::Transfer;
         result.duration = elapsed_since(started);
         return result;
     }

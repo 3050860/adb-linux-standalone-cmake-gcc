@@ -35,16 +35,16 @@ C++ библиотека для прямого управления Android-ус
 
 ## Готовые пакеты
 
-[packages/](packages/)
+Версия **1.1.2-1**, архитектура amd64. Shell-команда возвращает `DeviceLost` при потере или замене транспорта и `CommandTimeout` при истечении таймаута на действующем соединении.
 
 Пакеты `libadb1` (рантайм) и `libadb-dev` (заголовки, pkg-config, CMake) собраны для:
 
 | Каталог | Дистрибутив |
 |---|---|
-| `packages/bookworm/` | Debian 12 (Bookworm) |
-| `packages/trixie/` | Debian 13 (Trixie) |
-| `packages/noble/` | Ubuntu 24.04 LTS (Noble Numbat) |
-| `packages/resolute/` | Ubuntu 26.04 LTS (Resolute Ratel) |
+| [packages/bookworm/](packages/bookworm/) | Debian 12 (Bookworm) |
+| [packages/trixie/](packages/trixie/) | Debian 13 (Trixie) |
+| [packages/noble/](packages/noble/) | Ubuntu 24.04 LTS (Noble Numbat) |
+| [packages/resolute/](packages/resolute/) | Ubuntu 26.04 LTS (Resolute Ratel) |
 
 ```bash
 # Установка
